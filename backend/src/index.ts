@@ -1,54 +1,43 @@
-import express, { Application, Request, Response } from "express";
-import cors from "cors";
-import cookieParser from "cookie-parser";
-import dotenv from "dotenv";
-import { connectDB } from "./config/db";
+import express, { Request, Response } from 'express';
+import dotenv from 'dotenv';
+import { connectDB } from './config/db';
+import userRoutes from './routes/user.routes';
 
-// Load environment variables from .env file
+// 1. Load environment variables
 dotenv.config();
 
-// Initialize Express app
-const app: Application = express();
+// 2. Connect to Database
+connectDB();
 
-// ─── Middleware ───────────────────────────────────────────────────────────────
+// 3. Create Express app
+const app = express();
 
-// Allow requests from the frontend URL defined in .env
-app.use(
-  cors({
-    origin: process.env.CLIENT_URL || "http://localhost:5173",
-    credentials: true, // Required for HTTP-only cookies to work
-  })
-);
-
-// Parse incoming JSON request bodies
+// 4. Middleware to parse JSON
 app.use(express.json());
 
-// Parse URL-encoded bodies (form submissions)
-app.use(express.urlencoded({ extended: true }));
+// 5. Port configuration
+const PORT = process.env.PORT || 5000;
 
-// Parse cookies from incoming requests (needed for JWT in HTTP-only cookies)
-app.use(cookieParser());
-
-// ─── Health Check Route ───────────────────────────────────────────────────────
-
-app.get("/", (req: Request, res: Response) => {
+// 6. Root Route
+app.get('/', (req: Request, res: Response) => {
   res.status(200).json({
-    success: true,
-    message: "CLINIQ API is running 🚀",
+    status: 'success',
+    message: 'Welcome to Cliniq API! Server is up and running.',
   });
 });
 
-// ─── Start Server ─────────────────────────────────────────────────────────────
-
-const PORT = process.env.PORT || 5000;
-
-const startServer = async () => {
-  // First connect to MongoDB, then start the HTTP server
-  await connectDB();
-
-  app.listen(PORT, () => {
-    console.log(`✅ Server running on http://localhost:${PORT}`);
+// 7. Health Check API
+app.get('/api/health', (req: Request, res: Response) => {
+  res.status(200).json({
+    status: 'success',
+    message: 'Cliniq Backend API is running successfully!',
   });
-};
+});
 
-startServer();
+// 8. Mount User Routes
+app.use('/api/users', userRoutes);
+
+// 9. Start Server
+app.listen(PORT, () => {
+  console.log(`Server is running on http://localhost:${PORT}`);
+});
